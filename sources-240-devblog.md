@@ -124,7 +124,53 @@ ItemDefinition: itemid = 0x18, shortName = 0x20, displayName = 0x28
 из чужих сборок, не вставляй в проект как есть — это пасты с чужими
 оффсетами и часто с мусором/логами.
 
-## 5. Что мне нужно от тебя для следующего шага
+## 5. Внешняя папка android9009/csgo → rust/ (не вендорится сюда)
+
+Проверено 2026-12-26 по ветке `arena/cb7ae079-csgo` (коммит
+`c19c39ba2a9e941f2a3e70f476e2785fa636e1ad`):
+https://github.com/android9009/csgo/tree/arena/cb7ae079-csgo/rust
+
+Что там лежит (86 файлов, ~13,9 MiB):
+
+| Подпапка | Что это |
+|---|---|
+| `rust/base/` | external-база `mmallocate` (C++/DX11/ImGui-overlay, aim/ESP/world), якобы адаптированная под 240 (`src/sdk/offsets.h`, `VERIFY-240.md`) |
+| `rust/internal/` | internal-DLL: DX11-хук + ImGui-меню |
+| `rust/injector/` | инжектор с вшитой DLL (`CreateRemoteThread + LoadLibraryA`) |
+| `rust/driver/` | WDM-драйвер `MyRustDrv` (read/write только `RustClient.exe` без хэндла `PROCESS_VM_READ`) + лоадер `yandex.exe` |
+| `rust/dist/` | **готовые бинари**: `discord.exe`, `discord.dll`, `injector.exe`, `yandex.exe`, `MyRustDrv.sys` (+ `SHA256SUMS` — хэши сходятся) |
+| `rust/Vlone Rust Internal.zip` | на деле RAR-архив (2,2 MiB), расширение `.zip` не соответствует |
+
+### Почему папка целиком сюда не копируется
+
+1. В самом `rust/README.md` прямо написано: база взята из
+   `MmAllocateIndependentPages/rust-external`, **«Лицензии у апстрима нет
+   (все права у автора) — база взята под обучение/референс, не под
+   публичную редистрибуцию»**. Публичный пуш сюда был бы ровно такой
+   редистрибуцией.
+2. Этот репозиторий уже проходил это: коммит `8f1d3ad`
+   («Remove rust/ third-party source») убрал `rust/` именно из-за
+   отсутствия лицензии апстрима.
+3. В папке лежат готовые `.exe/.dll/.sys` и RAR под видом `.zip` —
+   вслепую тащить бинари в репозиторий нельзя в принципе.
+
+Использовать папку можно локально прямо из её репозитория (это не
+вендоринг в этот репозиторий):
+
+```bash
+git clone --branch arena/cb7ae079-csgo --depth 1 \
+  --filter=blob:none --sparse \
+  https://github.com/android9009/csgo.git csgo-src
+cd csgo-src && git sparse-checkout set rust
+```
+
+Если подтвердишь, что части `driver/` / `internal/` / `injector` /
+240-правки в `offsets.h` написаны тобой и права на их публикацию есть у
+тебя, — переносить можно выборочно именно их (с лицензионным заголовком
+и без `dist/`-бинарников и без апстримного ядра `base/`). Без такого
+подтверждения сюда едет только эта ссылка.
+
+## 6. Что мне нужно от тебя для следующего шага
 
 Скажи, какая ветка нужна, и соберём именно её (а не всё сразу):
 
